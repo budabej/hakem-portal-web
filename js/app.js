@@ -59,6 +59,7 @@ async function girisSonrasi() {
   ekranGoster("panel");
   karneYukle(user.id);
   vizeAidatYukle(user.id);
+  bekleyenTaleplerimiYukle(user.id);
 }
 
 function panelDoldur(profil) {
@@ -231,20 +232,65 @@ el("sifreForm").addEventListener("submit", async (e) => {
   await girisSonrasi();
 });
 
+const ALAN_ETIKETLERI_HAKEM = { telefon: "Telefon", iletisim_email: "E-posta", adres: "Adres" };
+
+async function bekleyenTaleplerimiYukle(hakemId) {
+  const { data: talepler } = await sb
+    .from("degisiklik_talepleri")
+    .select("alan, yeni_deger")
+    .eq("hakem_id", hakemId)
+    .eq("durum", "bekliyor");
+
+  const kapsayici = el("iletisimBekleyen");
+  if (!talepler || talepler.length === 0) {
+    kapsayici.hidden = true;
+    kapsayici.textContent = "";
+    return;
+  }
+  kapsayici.textContent = "MHK onayı bekleyen değişiklikler: " + talepler
+    .map((t) => `${ALAN_ETIKETLERI_HAKEM[t.alan] || t.alan} → "${t.yeni_deger}"`)
+    .join(" · ");
+  kapsayici.hidden = false;
+}
+
 el("iletisimForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const durum = el("iletisimDurum");
-  durum.textContent = "Kaydediliyor…";
+  durum.textContent = "Gönderiliyor…";
 
   const { data: { user } } = await sb.auth.getUser();
-  const { error } = await sb.from("hakemler").update({
-    iletisim_email: el("iletisimEmail").value.trim() || null,
-    telefon: el("telefon").value.trim() || null,
-    adres: el("adres").value.trim() || null,
-  }).eq("id", user.id);
 
-  durum.textContent = error ? "Kaydedilemedi." : "Kaydedildi.";
-  setTimeout(() => { durum.textContent = ""; }, 2500);
+  const yeniler = {
+    iletisim_email: el("iletisimEmail").value.trim(),
+    telefon: el("telefon").value.trim(),
+    adres: el("adres").value.trim(),
+  };
+
+  const degisenAlanlar = Object.keys(yeniler).filter(
+    (alan) => yeniler[alan] !== (mevcutProfil[alan] || "")
+  );
+
+  if (degisenAlanlar.length === 0) {
+    durum.textContent = "Değişiklik yok.";
+    setTimeout(() => { durum.textContent = ""; }, 2500);
+    return;
+  }
+
+  const kayitlar = degisenAlanlar.map((alan) => ({
+    hakem_id: user.id,
+    alan,
+    eski_deger: mevcutProfil[alan] || null,
+    yeni_deger: yeniler[alan],
+    talep_eden: user.id,
+  }));
+
+  const { error } = await sb.from("degisiklik_talepleri").insert(kayitlar);
+
+  durum.textContent = error
+    ? "Gönderilemedi: " + error.message
+    : "Değişiklik isteğiniz MHK onayına gönderildi (3 MHK üyesi onaylayınca profilinize yansır).";
+  if (!error) await bekleyenTaleplerimiYukle(user.id);
+  setTimeout(() => { durum.textContent = ""; }, 5000);
 });
 
 el("cikisBtn").addEventListener("click", async () => {
