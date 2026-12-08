@@ -37,6 +37,31 @@
       <button type="submit" class="btn btn-primary">Giriş yap</button>
       <p id="girisHata" class="hata" hidden></p>
     </form>
+    <p class="muted" style="margin-top:10px;"><a href="#" id="sifremiUnuttumLink">Şifremi unuttum</a></p>
+
+    <div id="sifreTalepKutusu" class="detay-blok" hidden style="margin-top:16px;">
+      <h3>Şifre sıfırlama talebi</h3>
+      <p class="muted">Bilgilerinizi girin; MHK sizin için yeni bir şifre oluşturup size ulaştıracaktır.</p>
+      <form id="sifreTalepForm">
+        <label for="stAdSoyad">Ad soyad</label>
+        <input id="stAdSoyad" type="text" required>
+
+        <label for="stSicil">Sicil no (biliyorsanız)</label>
+        <input id="stSicil" type="number">
+
+        <label for="stEmail">Giriş e-postanız (biliyorsanız)</label>
+        <input id="stEmail" type="text">
+
+        <label for="stTelefon">Telefon</label>
+        <input id="stTelefon" type="tel">
+
+        <label for="stNot">Not (opsiyonel)</label>
+        <textarea id="stNot" rows="2"></textarea>
+
+        <button type="submit" class="btn btn-secondary">Talebi gönder</button>
+        <p id="sifreTalepDurum" class="muted"></p>
+      </form>
+    </div>
   </section>
 
   <!-- ŞİFRE DEĞİŞTİRME (ilk giriş zorunlu) -->
@@ -65,6 +90,10 @@
         <div><span class="etiket">Sicil no</span><span id="pSicil"></span></div>
         <div><span class="etiket">Kademe</span><span id="pKademe" class="rozet"></span></div>
         <div><span class="etiket">İl</span><span id="pIl">—</span></div>
+      </div>
+      <div class="detay-blok">
+        <span class="etiket">Terfi geçmişim</span>
+        <ul id="terfiListesi" class="ist-liste"></ul>
       </div>
     </div>
 
@@ -113,6 +142,24 @@
             <ul id="istSonBasarisiz" class="ist-liste"></ul>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Görev aldığım yarışmalar</h2>
+      <p class="muted">Görevlendirildiğiniz yarışmaların listesi (yıl bazında).</p>
+      <div id="gorevGecmisiBos" class="muted" hidden>Henüz görevlendirme kaydınız yok.</div>
+      <div class="tablo-scroll">
+        <table id="gorevGecmisiTablo" class="tablo" hidden>
+          <thead>
+            <tr>
+              <th>Yarışma</th>
+              <th>Tarih</th>
+              <th>Yer</th>
+            </tr>
+          </thead>
+          <tbody id="gorevGecmisiTbody"></tbody>
+        </table>
       </div>
     </div>
 

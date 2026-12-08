@@ -60,6 +60,7 @@ async function girisSonrasi() {
   karneYukle(user.id);
   vizeAidatYukle(user.id);
   bekleyenTaleplerimiYukle(user.id);
+  gorevGecmisiYukle(user.id);
 }
 
 function panelDoldur(profil) {
@@ -72,6 +73,26 @@ function panelDoldur(profil) {
   el("iletisimEmail").value = profil.iletisim_email || "";
   el("telefon").value = profil.telefon || "";
   el("adres").value = profil.adres || "";
+  terfiListesiCiz(profil);
+}
+
+function terfiListesiCiz(profil) {
+  const asamalar = [
+    { etiket: "Aday", tarih: profil.tarih_aday },
+    { etiket: "İl", tarih: profil.tarih_il },
+    { etiket: "Ulusal", tarih: profil.tarih_ulusal },
+    { etiket: "Uluslararası", tarih: profil.tarih_uluslararasi },
+  ].filter((a) => a.tarih);
+
+  const ul = el("terfiListesi");
+  if (asamalar.length === 0) {
+    ul.innerHTML = `<li class="muted">Henüz terfi kaydı yok.</li>`;
+    return;
+  }
+  asamalar.sort((a, b) => new Date(a.tarih) - new Date(b.tarih));
+  ul.innerHTML = asamalar.map((a) =>
+    `<li><strong>${kacir(a.etiket)}</strong> — ${kacir(a.tarih)}</li>`
+  ).join("");
 }
 
 async function vizeAidatYukle(hakemId) {
@@ -90,6 +111,36 @@ function yilListesiCiz(containerId, kayitlar) {
     return;
   }
   kapsayici.innerHTML = kayitlar.map((k) => `<span class="yil-chip">${k.yil}</span>`).join("");
+}
+
+async function gorevGecmisiYukle(hakemId) {
+  const { data, error } = await sb
+    .from("gorevlendirmeler")
+    .select("yarismalar(ad, tarih, yer)")
+    .eq("hakem_id", hakemId);
+
+  goster("gorevGecmisiBos", false);
+  goster("gorevGecmisiTablo", false);
+
+  if (error || !data || data.length === 0) {
+    goster("gorevGecmisiBos", true);
+    return;
+  }
+
+  const satirlar = data
+    .map((g) => g.yarismalar)
+    .filter(Boolean)
+    .sort((a, b) => new Date(b.tarih || 0) - new Date(a.tarih || 0));
+
+  const tbody = el("gorevGecmisiTbody");
+  tbody.innerHTML = satirlar.map((y) => `
+    <tr>
+      <td>${kacir(y.ad)}</td>
+      <td>${kacir(y.tarih)}</td>
+      <td>${kacir(y.yer)}</td>
+    </tr>
+  `).join("");
+  goster("gorevGecmisiTablo", true);
 }
 
 async function karneYukle(hakemId) {
@@ -298,6 +349,32 @@ el("cikisBtn").addEventListener("click", async () => {
   mevcutProfil = null;
   el("girisForm").reset();
   ekranGoster("giris");
+});
+
+el("sifremiUnuttumLink").addEventListener("click", (e) => {
+  e.preventDefault();
+  const kutu = el("sifreTalepKutusu");
+  kutu.hidden = !kutu.hidden;
+});
+
+el("sifreTalepForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const durum = el("sifreTalepDurum");
+  durum.textContent = "Gönderiliyor…";
+
+  const kayit = {
+    ad_soyad: el("stAdSoyad").value.trim(),
+    sicil_no: el("stSicil").value ? parseInt(el("stSicil").value, 10) : null,
+    giris_email: el("stEmail").value.trim() || null,
+    telefon: el("stTelefon").value.trim() || null,
+    not_: el("stNot").value.trim() || null,
+  };
+
+  const { error } = await sb.from("sifre_talepleri").insert(kayit);
+  durum.textContent = error
+    ? "Gönderilemedi: " + error.message
+    : "Talebiniz alındı. MHK sizinle iletişime geçerek yeni şifrenizi iletecektir.";
+  if (!error) el("sifreTalepForm").reset();
 });
 
 baslat();
